@@ -12,6 +12,10 @@ class Survey(models.Model):
     sender_name = models.CharField(max_length=100)
     contact = models.CharField(max_length=100)          # dulu: contract (typo)
     reward = models.CharField(max_length=150, blank=True)
+    duration_minutes = models.PositiveIntegerField(default=10)   # perkiraan lama mengisi
+    quota = models.PositiveIntegerField(default=50)              # jumlah responden dibutuhkan
+    target_prodi = models.CharField(max_length=100, blank=True)  # kosong = semua prodi
+    target_angkatan = models.CharField(max_length=20, blank=True)  # contoh: "2024"; kosong = semua
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
