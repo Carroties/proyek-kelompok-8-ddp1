@@ -44,7 +44,7 @@ def surveys_api(request):
             title=data['title'].strip(),
             link=data['link'].strip(),
             sender_name=data['sender_name'].strip(),
-            contact=data['contact'].strip(),
+            contract=data['contact'].strip(),
             reward=str(data.get('reward', '')).strip(),
         )
         return JsonResponse(serialize_survey(survey), status=201)
