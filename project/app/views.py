@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.db.models import Q
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
@@ -125,3 +126,8 @@ def surveys_api(request):
     if request.method == 'POST':
         return create_survey(request)
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def surveys_page(request):
+    """Halaman papan survei (HTML). Datanya diambil oleh surveys.js dari surveys_api."""
+    return render(request, 'app/surveys.html')

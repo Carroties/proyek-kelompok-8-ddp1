@@ -1,0 +1,107 @@
+{% extends 'app/base.html' %}
+{% load static %}
+
+{% block title %}Papan Survei Fasilkom{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{% static 'app/surveys.css' %}">
+    <script src="{% static 'app/surveys.js' %}" defer></script>
+{% endblock %}
+
+{% block body_attrs %}data-api-url="{% url 'surveys_api' %}"{% endblock %}
+
+{% block header_extra %}
+        <p class="board-intro">Bantu teman menyelesaikan penelitiannya. Isi surveinya, dapat insentifnya.</p>
+        <button type="button" class="btn btn-yellow" id="open-form">Pasang survei</button>
+{% endblock %}
+
+{% block content %}
+        <!-- Search + filter -->
+        <form class="filter-strip" id="filter-form" role="search">
+            <label class="field">
+                <span>Cari judul atau peneliti</span>
+                <input type="search" name="q" placeholder="contoh: skripsi">
+            </label>
+            <label class="field">
+                <span>Program studi kamu</span>
+                <input type="text" name="prodi" list="prodi-list" placeholder="semua prodi">
+            </label>
+            <label class="field field-short">
+                <span>Angkatan</span>
+                <input type="text" name="angkatan" inputmode="numeric" maxlength="4" placeholder="2024">
+            </label>
+        </form>
+
+        <p class="status" id="status" aria-live="polite"></p>
+
+        <!-- Daftar survei: diisi oleh surveys.js -->
+        <ul class="flyers" id="survey-list"></ul>
+{% endblock %}
+
+{% block after_main %}
+    <!-- Form pasang survei -->
+    <dialog class="sheet" id="survey-dialog" aria-labelledby="form-title">
+        <form id="survey-form" novalidate>
+            <h2 id="form-title">Pasang survei</h2>
+
+            <label class="field">
+                <span>Judul survei</span>
+                <input type="text" name="title" maxlength="200" required>
+            </label>
+            <label class="field">
+                <span>Link Google Form</span>
+                <input type="url" name="link" placeholder="https://forms.gle/..." required>
+            </label>
+
+            <div class="row">
+                <label class="field">
+                    <span>Nama peneliti</span>
+                    <input type="text" name="sender_name" maxlength="100" required>
+                </label>
+                <label class="field">
+                    <span>Kontak (ID Line, IG, atau WA)</span>
+                    <input type="text" name="contact" maxlength="100" required>
+                </label>
+            </div>
+
+            <div class="row">
+                <label class="field">
+                    <span>Lama mengisi (menit)</span>
+                    <input type="number" name="duration_minutes" min="1" value="10">
+                </label>
+                <label class="field">
+                    <span>Responden dibutuhkan</span>
+                    <input type="number" name="quota" min="1" value="50">
+                </label>
+            </div>
+
+            <div class="row">
+                <label class="field">
+                    <span>Untuk prodi <small>(kosongkan = semua)</small></span>
+                    <input type="text" name="target_prodi" list="prodi-list" maxlength="100">
+                </label>
+                <label class="field">
+                    <span>Untuk angkatan <small>(kosongkan = semua)</small></span>
+                    <input type="text" name="target_angkatan" inputmode="numeric" maxlength="20">
+                </label>
+            </div>
+
+            <label class="field">
+                <span>Insentif <small>(opsional)</small></span>
+                <input type="text" name="reward" maxlength="150" placeholder="contoh: saldo e-wallet Rp10.000 untuk 5 orang">
+            </label>
+
+            <p class="form-error" id="form-error" role="alert"></p>
+
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-plain" id="close-form">Batal</button>
+                <button type="submit" class="btn btn-navy">Tempel di papan</button>
+            </div>
+        </form>
+    </dialog>
+
+    <datalist id="prodi-list">
+        <option value="Ilmu Komputer">
+        <option value="Sistem Informasi">
+    </datalist>
+{% endblock %}
