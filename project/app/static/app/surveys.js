@@ -11,6 +11,11 @@ const formError = document.getElementById("form-error");
 
 /* ---------- Bantuan kecil ---------- */
 
+function getCookie(name) {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : "";
+}
+
 // Buat elemen HTML dengan teks aman (textContent, bukan innerHTML)
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -172,7 +177,10 @@ surveyForm.addEventListener("submit", async (event) => {
     try {
         const response = await fetch(API_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+            },
             body: JSON.stringify(data),
         });
         const result = await response.json();

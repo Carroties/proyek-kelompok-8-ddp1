@@ -7,7 +7,7 @@ from django.core.validators import URLValidator
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 from .models import SURVEY_ACTIVE_DAYS, Survey
 
@@ -126,7 +126,6 @@ def create_survey(request):
     return JsonResponse(serialize_survey(survey), status=201)
 
 
-@csrf_exempt  # Sementara: supaya fetch() dari JS bisa POST tanpa token CSRF
 def surveys_api(request):
     if request.method == 'GET':
         return list_surveys(request)
@@ -135,6 +134,7 @@ def surveys_api(request):
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
 
+@ensure_csrf_cookie
 def surveys_page(request):
     """Halaman papan survei (HTML). Datanya diambil oleh surveys.js dari surveys_api."""
     return render(request, 'app/surveys.html')
