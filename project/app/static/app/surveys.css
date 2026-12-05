@@ -104,6 +104,33 @@
 }
 .flyer-footer a:hover { background: var(--navy-deep); }
 
+/* kotak isian kode klaim */
+.claim {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+.claim input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    padding: 0.5rem 0.6rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+}
+.claim .btn {
+    padding: 0.5rem 0.9rem;
+    white-space: nowrap;
+}
+.claim-message {
+    min-height: 1.4rem;
+    margin: 0.4rem 0 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
 /* kertas yang baru ditempel: muncul sekali saja */
 .flyer.is-new { animation: pin-in 450ms ease-out; }
 @keyframes pin-in {
