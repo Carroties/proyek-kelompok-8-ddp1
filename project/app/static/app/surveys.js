@@ -75,6 +75,32 @@ function renderFlyer(survey, isNew = false) {
     }
     item.append(footer);
 
+    // Kotak klaim kode (tampilan saja, belum nyambung ke server)
+    const claim = el("form", "claim");
+    const codeInput = el("input");
+    codeInput.name = "code";
+    codeInput.placeholder = "Kode";
+    codeInput.setAttribute("aria-label", "Kode penyelesaian");
+    const claimButton = el("button", "btn btn-yellow", "Klaim insentif");
+    claimButton.type = "submit";
+    claim.append(codeInput, claimButton);
+    item.append(claim);
+
+    const claimMessage = el("p", "claim-message");
+    claimMessage.setAttribute("role", "status");
+    item.append(claimMessage);
+    
+    claim.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const code = codeInput.value.trim();
+        if (!code) {
+            claimMessage.textContent = "Isi dulu kodenya.";
+            codeInput.focus();
+            return;
+        }
+        claimMessage.textContent = "Kode diterima. (Belum tersambung ke server.)";
+    });
+
     return item;
 }
 
