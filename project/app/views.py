@@ -2,6 +2,8 @@ import json
 from datetime import timedelta
 
 from django.db.models import Q
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -89,6 +91,11 @@ def create_survey(request):
     missing = [field for field in required if not str(data.get(field) or '').strip()]
     if missing:
         return JsonResponse({'error': f'Missing fields: {", ".join(missing)}'}, status=400)
+
+    try:
+        URLValidator()(str(data['link']).strip())
+    except ValidationError:
+        return JsonResponse({'error': 'Link tidak valid'}, status=400)
 
     # 2. Kolom angka (boleh kosong -> default)
     duration = parse_positive_int(data.get('duration_minutes'), DEFAULT_DURATION_MINUTES)
