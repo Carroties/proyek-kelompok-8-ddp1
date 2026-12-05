@@ -1,0 +1,149 @@
+/* surveys.css: khusus halaman papan survei.
+   Warna, huruf, tombol, dan form ada di base.css. */
+
+/* ===== Strip pencarian ===== */
+.filter-strip {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 0.7fr;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--navy-deep);
+    border-radius: 4px;
+}
+
+.status {
+    min-height: 1.5rem;
+    margin: 1.5rem 0 0.5rem;
+    color: rgba(255, 254, 248, 0.8);
+}
+
+/* ===== Kertas survei di papan ===== */
+.flyers {
+    list-style: none;
+    margin: 0;
+    padding: 1rem 0 4rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 2.5rem 2rem;
+}
+
+.flyer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.75rem 1.4rem 1.4rem;
+    background: var(--paper);
+    color: var(--ink);
+    transform: rotate(var(--tilt, 0deg));
+    box-shadow: 4px 6px 0 var(--navy-deep);
+}
+.flyer.is-yellow { background: var(--yellow); }
+
+/* pin di atas kertas */
+.flyer::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.flyer h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    line-height: 1.25;
+}
+
+.flyer .by {
+    margin: -0.5rem 0 0;
+    font-size: 0.95rem;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.15rem 0.75rem;
+    margin: 0;
+    font-size: 0.95rem;
+}
+.facts dt { font-weight: 700; }
+.facts dd { margin: 0; }
+
+.reward {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border: 2px dashed var(--ink);
+    font-weight: 700;
+}
+
+.flyer-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-top: 0.5rem;
+    border-top: 2px solid var(--ink);
+    font-size: 0.9rem;
+}
+
+.flyer-footer a {
+    color: var(--paper);
+    background: var(--navy);
+    padding: 0.45rem 0.9rem;
+    border-radius: 3px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.flyer-footer a:hover { background: var(--navy-deep); }
+
+/* kotak isian kode klaim */
+.claim {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+.claim input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    padding: 0.5rem 0.6rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+}
+.claim .btn {
+    padding: 0.5rem 0.9rem;
+    white-space: nowrap;
+}
+.claim-message {
+    min-height: 1.4rem;
+    margin: 0.4rem 0 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+/* kertas yang baru ditempel: muncul sekali saja */
+.flyer.is-new { animation: pin-in 450ms ease-out; }
+@keyframes pin-in {
+    from { transform: translateY(-24px) rotate(0deg); opacity: 0; }
+    to   { transform: rotate(var(--tilt, 0deg)); opacity: 1; }
+}
+/* ===== HP / layar kecil ===== */
+@media (max-width: 700px) {
+    .filter-strip { grid-template-columns: 1fr 1fr; }
+    .filter-strip .field:first-child { grid-column: 1 / -1; }
+}
+
+/* ===== Hormati pengguna yang mematikan animasi ===== */
+@media (prefers-reduced-motion: reduce) {
+    .flyer.is-new { animation: none; }
+}
