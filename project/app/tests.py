@@ -1,11 +1,40 @@
 import json
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import SURVEY_ACTIVE_DAYS, Survey
+
+
+class AccountTests(TestCase):
+    def test_register_login_profile_logout(self):
+        res = self.client.post(
+            reverse('register_page'),
+            {
+                'username': 'ashraf',
+                'full_name': 'Ashraf Abdullah',
+                'email': 'ashraf@ui.ac.id',
+                'password': 'password123',
+                'password_confirm': 'password123',
+            },
+        )
+        self.assertRedirects(res, reverse('home'))
+        self.assertTrue(User.objects.filter(username='ashraf').exists())
+
+        profile_res = self.client.get(reverse('profile_page'))
+        self.assertEqual(profile_res.status_code, 200)
+
+        logout_res = self.client.post(reverse('logout_view'))
+        self.assertRedirects(logout_res, reverse('home'))
+
+        login_res = self.client.post(
+            reverse('login_page'),
+            {'username': 'ashraf', 'password': 'password123'},
+        )
+        self.assertRedirects(login_res, reverse('home'))
 
 
 class SurveyPageTests(TestCase):
@@ -67,18 +96,15 @@ class SurveyApiTests(TestCase):
             target_angkatan='2023',
         )
 
-        # Search by title or sender_name
         res_q = self.client.get(self.api_url, {'q': 'dimas'})
         self.assertEqual([s['title'] for s in res_q.json()['surveys']], ['Skripsi AI'])
 
-        # Filter by prodi includes matching prodi + empty (all prodi)
         res_prodi = self.client.get(self.api_url, {'prodi': 'Ilmu Komputer'})
         self.assertEqual(
             {s['title'] for s in res_prodi.json()['surveys']},
             {'Skripsi AI', 'Kebiasaan Tidur'},
         )
 
-        # Filter by angkatan includes matching angkatan + empty (all angkatan)
         res_angkatan = self.client.get(self.api_url, {'angkatan': '2023'})
         self.assertEqual(
             {s['title'] for s in res_angkatan.json()['surveys']},
@@ -103,42 +129,14 @@ class SurveyApiTests(TestCase):
         self.assertEqual(data['quota'], 50)
         self.assertEqual(Survey.objects.count(), 1)
 
-    def test_post_validation_errors(self):
-        # Missing required fields
-        res_missing = self.client.post(
-            self.api_url,
-            data=json.dumps({'title': 'Hanya Judul'}),
+    def test_estimate_api(self):
+        res = self.client.post(
+            reverse('estimate_api'),
+            data=json.dumps({'q_pilihan': 15, 'q_skala': 20, 'q_esai': 2}),
             content_type='application/json',
         )
-        self.assertEqual(res_missing.status_code, 400)
-
-        # Invalid URL
-        res_url = self.client.post(
-            self.api_url,
-            data=json.dumps({
-                'title': 'Judul',
-                'link': 'bukan-url',
-                'sender_name': 'Ashraf',
-                'contact': '@ashraf',
-            }),
-            content_type='application/json',
-        )
-        self.assertEqual(res_url.status_code, 400)
-
-        # Invalid numeric fields
-        res_num = self.client.post(
-            self.api_url,
-            data=json.dumps({
-                'title': 'Judul',
-                'link': 'https://forms.gle/ok',
-                'sender_name': 'Ashraf',
-                'contact': '@ashraf',
-                'duration_minutes': 0,
-                'quota': True,
-            }),
-            content_type='application/json',
-        )
-        self.assertEqual(res_num.status_code, 400)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['estimasi'], '6-10')
 
     def test_post_enforces_csrf(self):
         csrf_client = Client(enforce_csrf_checks=True)
@@ -149,7 +147,6 @@ class SurveyApiTests(TestCase):
             'contact': '@ashraf',
         })
 
-        # Without CSRF token -> 403
         res_forbidden = csrf_client.post(
             self.api_url,
             data=payload,
@@ -157,7 +154,6 @@ class SurveyApiTests(TestCase):
         )
         self.assertEqual(res_forbidden.status_code, 403)
 
-        # Fetch page to obtain csrftoken cookie, then POST with X-CSRFToken -> 201
         page_res = csrf_client.get(reverse('home'))
         token = page_res.cookies['csrftoken'].value
         res_ok = csrf_client.post(

@@ -1,19 +1,44 @@
 import json
 from datetime import timedelta
 
-from django.db.models import Q
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
+from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_POST
 
+from . import dana as dana_logic
 from .models import SURVEY_ACTIVE_DAYS, Survey
 
-# Nilai bawaan kalau peneliti tidak mengisi kolom angka
 DEFAULT_DURATION_MINUTES = 10
 DEFAULT_QUOTA = 50
+
+
+def parse_non_negative_int(value, default=0):
+    if value is None or str(value).strip() == '':
+        return default
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(str(value).strip())
+    except ValueError:
+        return None
+    if number < 0:
+        return None
+    return number
+
+
+def parse_positive_int(value, default):
+    number = parse_non_negative_int(value, default=default)
+    if number is None or number < 1:
+        return None
+    return number
 
 
 def serialize_survey(survey):
@@ -34,23 +59,113 @@ def serialize_survey(survey):
     }
 
 
-def parse_positive_int(value, default):
-    """
-    Ubah input jadi angka bulat >= 1.
-    - Kosong (tidak dikirim / "") -> pakai default.
-    - Bukan angka atau < 1      -> kembalikan None (artinya: tidak valid).
-    """
-    if value is None or str(value).strip() == '':
-        return default
-    if isinstance(value, bool):  # true/false di JSON jangan dianggap angka
-        return None
-    try:
-        number = int(str(value).strip())
-    except ValueError:
-        return None
-    if number < 1:
-        return None
-    return number
+def _extract_question_counts(data):
+    fields = {
+        'pilihan': 'q_pilihan',
+        'skala': 'q_skala',
+        'grid': 'q_grid',
+        'singkat': 'q_singkat',
+        'esai': 'q_esai',
+    }
+    counts = {}
+    for key, payload_key in fields.items():
+        val = parse_non_negative_int(data.get(payload_key), default=0)
+        if val is None:
+            return None, f'Jumlah soal {key} harus angka bulat minimal 0.'
+        counts[key] = val
+    return counts, None
+
+
+# ---------- Halaman Akun (Auth & Profil) ----------
+
+
+def login_page(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    error = ''
+    username = ''
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect('home')
+        error = 'Username atau kata sandi salah.'
+
+    return render(request, 'app/login.html', {'error': error, 'username': username})
+
+
+def register_page(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    error = ''
+    form_data = {}
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        full_name = request.POST.get('full_name', '').strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+        password_confirm = request.POST.get('password_confirm', '')
+        form_data = {
+            'username': username,
+            'full_name': full_name,
+            'email': email,
+        }
+
+        if not username or not full_name or not email or not password:
+            error = 'Username, nama, email, dan kata sandi wajib diisi.'
+        elif password != password_confirm:
+            error = 'Ulangi kata sandi tidak cocok.'
+        elif len(password) < 6:
+            error = 'Kata sandi minimal 6 karakter.'
+        elif User.objects.filter(username=username).exists():
+            error = 'Username sudah dipakai. Pilih username lain.'
+        else:
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=full_name,
+            )
+            login(request, user)
+            return redirect('home')
+
+    return render(request, 'app/register.html', {'error': error, 'form_data': form_data})
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect('home')
+
+
+@login_required(login_url='login_page')
+def profile_page(request):
+    saved = False
+    error = ''
+
+    if request.method == 'POST':
+        full_name = request.POST.get('full_name', '').strip()
+        email = request.POST.get('email', '').strip()
+        if not full_name:
+            error = 'Nama tidak boleh kosong.'
+        else:
+            request.user.first_name = full_name
+            request.user.email = email
+            request.user.save()
+            saved = True
+
+    return render(
+        request,
+        'app/profile.html',
+        {'saved': saved, 'error': error},
+    )
+
+
+# ---------- API & Halaman Survei ----------
 
 
 def list_surveys(request):
@@ -58,17 +173,14 @@ def list_surveys(request):
     cutoff = timezone.now() - timedelta(days=SURVEY_ACTIVE_DAYS)
     surveys = Survey.objects.filter(created_at__gte=cutoff)
 
-    # ?q=skripsi -> cari di judul atau nama peneliti (huruf besar/kecil tidak masalah)
     q = request.GET.get('q', '').strip()
     if q:
         surveys = surveys.filter(Q(title__icontains=q) | Q(sender_name__icontains=q))
 
-    # ?prodi=Ilmu Komputer -> survei untuk prodi itu + survei untuk semua prodi (kosong)
     prodi = request.GET.get('prodi', '').strip()
     if prodi:
         surveys = surveys.filter(Q(target_prodi__iexact=prodi) | Q(target_prodi=''))
 
-    # ?angkatan=2024 -> survei untuk angkatan itu + survei untuk semua angkatan (kosong)
     angkatan = request.GET.get('angkatan', '').strip()
     if angkatan:
         surveys = surveys.filter(Q(target_angkatan=angkatan) | Q(target_angkatan=''))
@@ -86,7 +198,6 @@ def create_survey(request):
     if not isinstance(data, dict):
         return JsonResponse({'error': 'Invalid JSON'}, status=400)
 
-    # 1. Kolom teks wajib
     required = ['title', 'link', 'sender_name', 'contact']
     missing = [field for field in required if not str(data.get(field) or '').strip()]
     if missing:
@@ -97,7 +208,6 @@ def create_survey(request):
     except ValidationError:
         return JsonResponse({'error': 'Link tidak valid'}, status=400)
 
-    # 2. Kolom angka (boleh kosong -> default)
     duration = parse_positive_int(data.get('duration_minutes'), DEFAULT_DURATION_MINUTES)
     quota = parse_positive_int(data.get('quota'), DEFAULT_QUOTA)
     invalid = []
@@ -111,7 +221,6 @@ def create_survey(request):
             status=400,
         )
 
-    # 3. Simpan
     survey = Survey.objects.create(
         title=str(data['title']).strip(),
         link=str(data['link']).strip(),
@@ -120,8 +229,8 @@ def create_survey(request):
         reward=str(data.get('reward') or '').strip(),
         duration_minutes=duration,
         quota=quota,
-        target_prodi=str(data.get('target_prodi') or '').strip(),     # kosong = semua prodi
-        target_angkatan=str(data.get('target_angkatan') or '').strip(),  # kosong = semua angkatan
+        target_prodi=str(data.get('target_prodi') or '').strip(),
+        target_angkatan=str(data.get('target_angkatan') or '').strip(),
     )
     return JsonResponse(serialize_survey(survey), status=201)
 
@@ -132,6 +241,38 @@ def surveys_api(request):
     if request.method == 'POST':
         return create_survey(request)
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@require_POST
+def estimate_api(request):
+    """POST: hitung estimasi waktu & daftar harga paket dari dana.py."""
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+
+    counts, err = _extract_question_counts(data)
+    if err:
+        return JsonResponse({'error': err}, status=400)
+
+    try:
+        estimasi = dana_logic.estimasi_waktu(counts)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+
+    paket = dana_logic.PAKET[estimasi]
+    total_seconds = sum(dana_logic.DETIK[k] * v for k, v in counts.items())
+    return JsonResponse({
+        'estimasi': estimasi,
+        'duration_minutes': max(1, round(total_seconds / 60)),
+        'poin_dasar': paket['harga'] * dana_logic.PERSEN_DASAR // 100,
+        'options': [
+            {'target': t, 'harga': paket['harga'] * t}
+            for t in paket['target']
+        ],
+    })
 
 
 @ensure_csrf_cookie

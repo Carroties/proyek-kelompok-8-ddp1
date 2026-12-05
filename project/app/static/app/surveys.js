@@ -9,6 +9,13 @@ const dialog = document.getElementById("survey-dialog");
 const surveyForm = document.getElementById("survey-form");
 const formError = document.getElementById("form-error");
 
+const detailDialog = document.getElementById("detail-dialog");
+const detailTitle = document.getElementById("detail-title");
+const detailBy = document.getElementById("detail-by");
+const detailFacts = document.getElementById("detail-facts");
+const detailReward = document.getElementById("detail-reward");
+const detailLink = document.getElementById("detail-link");
+
 /* ---------- Bantuan kecil ---------- */
 
 function getCookie(name) {
@@ -16,7 +23,6 @@ function getCookie(name) {
     return match ? decodeURIComponent(match[1]) : "";
 }
 
-// Buat elemen HTML dengan teks aman (textContent, bukan innerHTML)
 function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -24,7 +30,6 @@ function el(tag, className, text) {
     return node;
 }
 
-// Hanya izinkan link http/https supaya link aneh (javascript:...) tidak bisa diklik
 function isSafeLink(link) {
     try {
         const url = new URL(link);
@@ -41,11 +46,45 @@ function daysLeft(expiresAt) {
     return `Sisa ${days} hari`;
 }
 
+/* ---------- Ringkasan kartu saat diklik ---------- */
+
+function openDetailDialog(survey) {
+    detailTitle.textContent = survey.title;
+    detailBy.textContent = `oleh ${survey.sender_name} (${survey.contact})`;
+
+    detailFacts.replaceChildren();
+    const addFact = (label, value) => {
+        detailFacts.append(el("dt", "", label), el("dd", "", value));
+    };
+    addFact("Durasi", `± ${survey.duration_minutes} menit`);
+    addFact("Butuh", `${survey.quota} responden`);
+    addFact("Prodi", survey.target_prodi || "Semua prodi");
+    addFact("Angkatan", survey.target_angkatan || "Semua angkatan");
+    addFact("Batas waktu", daysLeft(survey.expires_at));
+
+    if (survey.reward) {
+        detailReward.textContent = `Insentif: ${survey.reward}`;
+        detailReward.hidden = false;
+    } else {
+        detailReward.hidden = true;
+    }
+
+    if (isSafeLink(survey.link)) {
+        detailLink.href = survey.link;
+        detailLink.hidden = false;
+    } else {
+        detailLink.hidden = true;
+    }
+
+    detailDialog.showModal();
+}
+
+document.getElementById("close-detail").addEventListener("click", () => detailDialog.close());
+
 /* ---------- Menampilkan satu kertas survei ---------- */
 
 function renderFlyer(survey, isNew = false) {
     const item = el("li", "flyer");
-    // Miring sedikit, tapi selalu sama untuk survei yang sama
     const tilt = ((survey.id * 37) % 5 - 2) * 0.7;
     item.style.setProperty("--tilt", `${tilt}deg`);
     if (survey.id % 3 === 0) item.classList.add("is-yellow");
@@ -80,7 +119,7 @@ function renderFlyer(survey, isNew = false) {
     }
     item.append(footer);
 
-    // Kotak klaim kode (tampilan saja, belum nyambung ke server)
+    // Kotak klaim kode (menunggu model Claim/Dana dari teman sebelum disambung ke server)
     const claim = el("form", "claim");
     const codeInput = el("input");
     codeInput.name = "code";
@@ -94,7 +133,7 @@ function renderFlyer(survey, isNew = false) {
     const claimMessage = el("p", "claim-message");
     claimMessage.setAttribute("role", "status");
     item.append(claimMessage);
-    
+
     claim.addEventListener("submit", (event) => {
         event.preventDefault();
         const code = codeInput.value.trim();
@@ -103,7 +142,12 @@ function renderFlyer(survey, isNew = false) {
             codeInput.focus();
             return;
         }
-        claimMessage.textContent = "Kode diterima. (Belum tersambung ke server.)";
+        claimMessage.textContent = "Kode diterima. (Menunggu endpoint klaim.)";
+    });
+
+    item.addEventListener("click", (event) => {
+        if (event.target.closest("a, button, input, form.claim")) return;
+        openDetailDialog(survey);
     });
 
     return item;
@@ -138,7 +182,6 @@ async function loadSurveys(newId = null) {
     }
 }
 
-// Cari otomatis saat mengetik (tunggu 300 ms setelah berhenti mengetik)
 let typingTimer;
 filterForm.addEventListener("input", () => {
     clearTimeout(typingTimer);
@@ -161,7 +204,6 @@ surveyForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     formError.textContent = "";
 
-    // Cek isian wajib di browser dulu
     if (!surveyForm.checkValidity()) {
         const firstInvalid = surveyForm.querySelector(":invalid");
         const label = firstInvalid.closest(".field").querySelector("span").firstChild.textContent.trim();
@@ -192,7 +234,7 @@ surveyForm.addEventListener("submit", async (event) => {
 
         surveyForm.reset();
         dialog.close();
-        filterForm.reset();          // tampilkan semua supaya survei baru terlihat
+        filterForm.reset();
         await loadSurveys(result.id);
     } catch (error) {
         formError.textContent = "Tidak tersambung ke server. Pastikan server Django sedang jalan.";

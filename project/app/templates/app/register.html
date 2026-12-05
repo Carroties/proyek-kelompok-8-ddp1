@@ -1,0 +1,50 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Daftar | Papan Survei Fasilkom{% endblock %}
+{% block banner %}Daftar Akun{% endblock %}
+
+{% block header_extra %}
+    <p class="board-intro">Satu akun bisa dipakai sebagai peneliti maupun responden.</p>
+    <a class="btn btn-yellow" href="{% url 'home' %}">Kembali ke papan</a>
+{% endblock %}
+
+{% block content %}
+<form class="sheet" method="post">
+    {% csrf_token %}
+    <h2>Buat akun baru</h2>
+
+    <div class="row">
+        <label class="field">
+            <span>Username</span>
+            <input type="text" name="username" value="{{ form_data.username|default:'' }}" maxlength="150" required>
+        </label>
+        <label class="field">
+            <span>Nama panggilan / lengkap</span>
+            <input type="text" name="full_name" value="{{ form_data.full_name|default:'' }}" maxlength="150" required>
+        </label>
+    </div>
+
+    <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ form_data.email|default:'' }}" placeholder="nama@ui.ac.id" required>
+    </label>
+
+    <div class="row">
+        <label class="field">
+            <span>Kata sandi</span>
+            <input type="password" name="password" minlength="6" required>
+        </label>
+        <label class="field">
+            <span>Ulangi kata sandi</span>
+            <input type="password" name="password_confirm" minlength="6" required>
+        </label>
+    </div>
+
+    <p class="form-error" role="alert">{{ error|default:'' }}</p>
+
+    <div class="sheet-actions">
+        <a class="btn btn-plain" href="{% url 'login_page' %}">Sudah punya akun? Masuk</a>
+        <button type="submit" class="btn btn-navy">Daftar sekarang</button>
+    </div>
+</form>
+{% endblock %}

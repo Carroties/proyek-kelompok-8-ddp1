@@ -1,0 +1,41 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Profil | Papan Survei Fasilkom{% endblock %}
+{% block banner %}Profil Saya{% endblock %}
+
+{% block header_extra %}
+    <p class="board-intro">Halo, <strong>{{ request.user.first_name|default:request.user.username }}</strong>!</p>
+    <a class="btn btn-yellow" href="{% url 'home' %}">Kembali ke papan</a>
+{% endblock %}
+
+{% block content %}
+<form class="sheet" method="post">
+    {% csrf_token %}
+    <h2>Data akun</h2>
+
+    <label class="field">
+        <span>Username</span>
+        <input type="text" value="{{ request.user.username }}" disabled>
+    </label>
+
+    <div class="row">
+        <label class="field">
+            <span>Nama</span>
+            <input type="text" name="full_name" value="{{ request.user.first_name }}" maxlength="150" required>
+        </label>
+        <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" value="{{ request.user.email }}">
+        </label>
+    </div>
+
+    {% if saved %}
+        <p style="margin:0; font-weight:700; color:var(--navy);">Profil berhasil disimpan.</p>
+    {% endif %}
+    <p class="form-error" role="alert">{{ error|default:'' }}</p>
+
+    <div class="sheet-actions">
+        <button type="submit" class="btn btn-navy">Simpan profil</button>
+    </div>
+</form>
+{% endblock %}
