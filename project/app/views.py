@@ -14,6 +14,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from . import dana as dana_logic
+from .klaim import proses_klaim
 from .models import SURVEY_ACTIVE_DAYS, Survey
 
 DEFAULT_DURATION_MINUTES = 10
@@ -273,6 +274,25 @@ def estimate_api(request):
             for t in paket['target']
         ],
     })
+
+
+@require_POST
+def claim_api(request, survey_id):
+    """POST: responden klaim insentif pakai kode penyelesaian.
+
+    Semua pengecekan syarat ada di klaim.py (proses_klaim).
+    View ini cuma membaca kode dari JSON lalu meneruskan hasilnya.
+    """
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'ok': False, 'pesan': 'Data tidak valid.'}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'ok': False, 'pesan': 'Data tidak valid.'}, status=400)
+
+    kode = str(data.get('code') or '')
+    hasil = proses_klaim(request.user, survey_id, kode)
+    return JsonResponse(hasil, status=200 if hasil['ok'] else 400)
 
 
 @ensure_csrf_cookie
