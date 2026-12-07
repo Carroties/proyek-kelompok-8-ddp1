@@ -1,6 +1,33 @@
 /* surveys.css: khusus halaman papan survei.
    Warna, huruf, tombol, dan form ada di base.css. */
 
+/* ===== Header aksi & info akun ===== */
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.user-pill {
+    padding: 0.45rem 0.8rem;
+    border-radius: 4px;
+    background: var(--navy-deep);
+    color: var(--paper);
+    font-size: 0.95rem;
+}
+
+.btn-light-outline {
+    background: transparent;
+    color: var(--paper);
+    border-color: rgba(255, 254, 248, 0.7);
+    text-decoration: none;
+    display: inline-block;
+}
+.btn-light-outline:hover {
+    background: rgba(255, 254, 248, 0.12);
+}
+
 /* ===== Strip pencarian ===== */
 .filter-strip {
     display: grid;
@@ -37,6 +64,7 @@
     color: var(--ink);
     transform: rotate(var(--tilt, 0deg));
     box-shadow: 4px 6px 0 var(--navy-deep);
+    cursor: pointer;
 }
 .flyer.is-yellow { background: var(--yellow); }
 
@@ -52,6 +80,18 @@
     border-radius: 50%;
     background: var(--danger);
     box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.badge-push {
+    align-self: flex-start;
+    padding: 0.15rem 0.55rem;
+    background: var(--danger);
+    color: var(--paper);
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
 
 .flyer h2 {
@@ -108,7 +148,7 @@
 .claim {
     display: flex;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin-top: 0.5rem;
 }
 .claim input {
     flex: 1;
@@ -125,10 +165,62 @@
     white-space: nowrap;
 }
 .claim-message {
-    min-height: 1.4rem;
-    margin: 0.4rem 0 0;
-    font-size: 0.9rem;
+    min-height: 1.2rem;
+    margin: 0.25rem 0 0;
+    font-size: 0.88rem;
     font-weight: 700;
+}
+
+/* Form estimasi & paket di modal */
+.question-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.85rem;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+}
+.question-grid legend {
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0 0.35rem;
+}
+
+.estimate-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.85rem;
+    background: var(--yellow-soft);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+}
+.estimate-box p {
+    margin: 0;
+    font-weight: 700;
+}
+.estimate-box select {
+    font: inherit;
+    padding: 0.55rem 0.7rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+}
+
+/* Dialog ringkasan */
+.detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+.detail-by {
+    margin: -0.5rem 0 0;
+    font-size: 1rem;
+}
+.detail-body a.btn {
+    text-decoration: none;
 }
 
 /* kertas yang baru ditempel: muncul sekali saja */
@@ -137,6 +229,7 @@
     from { transform: translateY(-24px) rotate(0deg); opacity: 0; }
     to   { transform: rotate(var(--tilt, 0deg)); opacity: 1; }
 }
+
 /* ===== HP / layar kecil ===== */
 @media (max-width: 700px) {
     .filter-strip { grid-template-columns: 1fr 1fr; }

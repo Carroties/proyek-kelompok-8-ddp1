@@ -1,0 +1,32 @@
+{% extends 'app/base.html' %}
+
+{% block title %}Masuk | Papan Survei Fasilkom{% endblock %}
+{% block banner %}Masuk{% endblock %}
+
+{% block header_extra %}
+    <p class="board-intro">Masuk untuk memasang survei atau mengklaim poin insentif.</p>
+    <a class="btn btn-yellow" href="{% url 'home' %}">Kembali ke papan</a>
+{% endblock %}
+
+{% block content %}
+<form class="sheet" method="post">
+    {% csrf_token %}
+    <h2>Masuk ke akunmu</h2>
+
+    <label class="field">
+        <span>Username</span>
+        <input type="text" name="username" value="{{ username|default:'' }}" required autofocus>
+    </label>
+    <label class="field">
+        <span>Kata sandi</span>
+        <input type="password" name="password" required>
+    </label>
+
+    <p class="form-error" role="alert">{{ error|default:'' }}</p>
+
+    <div class="sheet-actions">
+        <a class="btn btn-plain" href="{% url 'register_page' %}">Belum punya akun? Daftar</a>
+        <button type="submit" class="btn btn-navy">Masuk</button>
+    </div>
+</form>
+{% endblock %}
