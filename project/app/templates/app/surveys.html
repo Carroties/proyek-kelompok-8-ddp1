@@ -8,34 +8,50 @@
     <script src="{% static 'app/surveys.js' %}" defer></script>
 {% endblock %}
 
-{% block body_attrs %}data-api-url="{% url 'surveys_api' %}"{% endblock %}
+{% block body_attrs %}
+    data-api-url="{% url 'surveys_api' %}"
+    data-estimate-url="{% url 'estimate_api' %}"
+{% endblock %}
 
 {% block header_extra %}
-        <p class="board-intro">Bantu teman menyelesaikan penelitiannya. Isi surveinya, dapat insentifnya.</p>
+    <p class="board-intro">Bantu teman menyelesaikan penelitiannya. Isi surveinya, dapat insentifnya.</p>
+    <div class="header-actions">
+        {% if request.user.is_authenticated %}
+            <span class="user-pill">{{ request.user.first_name|default:request.user.username }}</span>
+            <a class="btn btn-light-outline" href="{% url 'profile_page' %}">Profil</a>
+            <form method="post" action="{% url 'logout_view' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-light-outline">Keluar</button>
+            </form>
+        {% else %}
+            <a class="btn btn-light-outline" href="{% url 'login_page' %}">Masuk</a>
+            <a class="btn btn-light-outline" href="{% url 'register_page' %}">Daftar</a>
+        {% endif %}
         <button type="button" class="btn btn-yellow" id="open-form">Pasang survei</button>
+    </div>
 {% endblock %}
 
 {% block content %}
-        <!-- Search + filter -->
-        <form class="filter-strip" id="filter-form" role="search">
-            <label class="field">
-                <span>Cari judul atau peneliti</span>
-                <input type="search" name="q" placeholder="contoh: skripsi">
-            </label>
-            <label class="field">
-                <span>Program studi kamu</span>
-                <input type="text" name="prodi" list="prodi-list" placeholder="semua prodi">
-            </label>
-            <label class="field field-short">
-                <span>Angkatan</span>
-                <input type="text" name="angkatan" inputmode="numeric" maxlength="4" placeholder="2024">
-            </label>
-        </form>
+    <!-- Search + filter -->
+    <form class="filter-strip" id="filter-form" role="search">
+        <label class="field">
+            <span>Cari judul atau peneliti</span>
+            <input type="search" name="q" placeholder="contoh: skripsi">
+        </label>
+        <label class="field">
+            <span>Program studi kamu</span>
+            <input type="text" name="prodi" list="prodi-list" placeholder="semua prodi">
+        </label>
+        <label class="field field-short">
+            <span>Angkatan</span>
+            <input type="text" name="angkatan" inputmode="numeric" maxlength="4" placeholder="2024">
+        </label>
+    </form>
 
-        <p class="status" id="status" aria-live="polite"></p>
+    <p class="status" id="status" aria-live="polite"></p>
 
-        <!-- Daftar survei: diisi oleh surveys.js -->
-        <ul class="flyers" id="survey-list"></ul>
+    <!-- Daftar survei: diisi oleh surveys.js -->
+    <ul class="flyers" id="survey-list"></ul>
 {% endblock %}
 
 {% block after_main %}
@@ -56,7 +72,7 @@
             <div class="row">
                 <label class="field">
                     <span>Nama peneliti</span>
-                    <input type="text" name="sender_name" maxlength="100" required>
+                    <input type="text" name="sender_name" maxlength="100" value="{{ request.user.first_name|default:request.user.username }}" required>
                 </label>
                 <label class="field">
                     <span>Kontak (ID Line, IG, atau WA)</span>
@@ -98,6 +114,20 @@
                 <button type="submit" class="btn btn-navy">Tempel di papan</button>
             </div>
         </form>
+    </dialog>
+
+    <!-- Dialog ringkasan saat kartu diklik -->
+    <dialog class="sheet" id="detail-dialog" aria-labelledby="detail-title">
+        <div class="detail-body">
+            <h2 id="detail-title"></h2>
+            <p class="detail-by" id="detail-by"></p>
+            <dl class="facts" id="detail-facts"></dl>
+            <p class="reward" id="detail-reward" hidden></p>
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-plain" id="close-detail">Tutup</button>
+                <a class="btn btn-navy" id="detail-link" target="_blank" rel="noopener noreferrer">Isi survei</a>
+            </div>
+        </div>
     </dialog>
 
     <datalist id="prodi-list">

@@ -13,7 +13,7 @@ PAKET = {
     ">10":  {"harga": 1500, "push": 20, "kas": 10, "target": (50, 100, 200)},
 }
 PERSEN_DASAR = 70
-BONUS_MINIMUM = 250
+BONUS_MINIMUM = 150
 
 
 @dataclass
