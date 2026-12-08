@@ -6,19 +6,25 @@
 {% block head %}
     <link rel="stylesheet" href="{% static 'app/surveys.css' %}">
     <script src="{% static 'app/surveys.js' %}" defer></script>
+    <script src="{% static 'app/surveys_form.js' %}" defer></script>
 {% endblock %}
 
 {% block body_attrs %}
     data-api-url="{% url 'surveys_api' %}"
     data-estimate-url="{% url 'estimate_api' %}"
     data-user-id="{{ request.user.id|default:'' }}"
+    data-is-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}"
+    data-login-url="{% url 'login_page' %}"
 {% endblock %}
 
 {% block header_extra %}
     <p class="board-intro">Bantu teman menyelesaikan penelitiannya. Isi surveinya, dapat insentifnya.</p>
     <div class="header-actions">
         {% if request.user.is_authenticated %}
-            <span class="user-pill">{{ request.user.first_name|default:request.user.username }}</span>
+            <span class="user-pill">
+                {{ request.user.first_name|default:request.user.username }} ·
+                <strong id="user-points">{{ poin|default:0 }}</strong> poin
+            </span>
             <a class="btn btn-light-outline" href="{% url 'profile_page' %}">Profil</a>
             <form method="post" action="{% url 'logout_view' %}" style="margin:0;">
                 {% csrf_token %}
@@ -83,12 +89,44 @@
 
             <div class="row">
                 <label class="field">
-                    <span>Lama mengisi (menit)</span>
-                    <input type="number" name="duration_minutes" min="1" value="10">
+                    <span>Kode penyelesaian <small>(untuk klaim responden)</small></span>
+                    <input type="text" name="completion_code" maxlength="50" placeholder="contoh: FASILKOM2026" required>
                 </label>
                 <label class="field">
-                    <span>Responden dibutuhkan</span>
-                    <input type="number" name="quota" min="1" value="50">
+                    <span>Deadline (hari) <small>(minimal 7)</small></span>
+                    <input type="number" name="deadline_days" min="7" value="7" required>
+                </label>
+            </div>
+
+            <fieldset class="question-grid">
+                <legend>Jumlah pertanyaan (untuk hitung estimasi &amp; paket)</legend>
+                <label class="field">
+                    <span>Pilihan ganda/dropdown (10 dtk)</span>
+                    <input type="number" name="q_pilihan" min="0" value="10">
+                </label>
+                <label class="field">
+                    <span>Skala linear (8 dtk)</span>
+                    <input type="number" name="q_skala" min="0" value="0">
+                </label>
+                <label class="field">
+                    <span>Grid per baris (8 dtk)</span>
+                    <input type="number" name="q_grid" min="0" value="0">
+                </label>
+                <label class="field">
+                    <span>Isian singkat (20 dtk)</span>
+                    <input type="number" name="q_singkat" min="0" value="0">
+                </label>
+                <label class="field">
+                    <span>Esai / paragraf (60 dtk)</span>
+                    <input type="number" name="q_esai" min="0" value="0">
+                </label>
+            </fieldset>
+
+            <div class="estimate-box" id="estimate-box">
+                <p id="estimate-summary">Estimasi waktu: menghitung...</p>
+                <label class="field">
+                    <span>Pilih target responden &amp; harga paket (simulasi)</span>
+                    <select name="quota" id="quota-select" required></select>
                 </label>
             </div>
 
@@ -104,7 +142,7 @@
             </div>
 
             <label class="field">
-                <span>Insentif <small>(opsional)</small></span>
+                <span>Insentif tambahan <small>(opsional)</small></span>
                 <input type="text" name="reward" maxlength="150" placeholder="contoh: saldo e-wallet Rp10.000 untuk 5 orang">
             </label>
 
@@ -112,7 +150,7 @@
 
             <div class="sheet-actions">
                 <button type="button" class="btn btn-plain" id="close-form">Batal</button>
-                <button type="submit" class="btn btn-navy">Tempel di papan</button>
+                <button type="submit" class="btn btn-navy">Bayar &amp; Tempel di papan</button>
             </div>
         </form>
     </dialog>
