@@ -153,6 +153,17 @@
     margin: -0.5rem 0 0;
     font-size: 0.95rem;
 }
+.badge-push {
+    display: inline-block;
+    margin: 0.5rem 0 0;
+    padding: 0.2rem 0.6rem;
+    background: var(--danger);
+    color: var(--paper);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
 
 .facts {
     display: grid;
