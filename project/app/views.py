@@ -46,6 +46,7 @@ def serialize_survey(survey):
     """Ubah satu objek Survey menjadi dict supaya bisa dikirim sebagai JSON."""
     return {
         'id': survey.id,
+        'owner_id': survey.owner_id,
         'title': survey.title,
         'link': survey.link,
         'sender_name': survey.sender_name,

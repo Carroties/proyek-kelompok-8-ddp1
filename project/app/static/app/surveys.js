@@ -134,6 +134,13 @@ function renderFlyer(survey, isNew = false) {
     claimMessage.setAttribute("role", "status");
     item.append(claimMessage);
 
+    // Survei milik sendiri: kotak klaim tidak ditampilkan
+    const userId = document.body.dataset.userId;
+    if (userId && String(survey.owner_id) === userId) {
+        claim.remove();
+        claimMessage.textContent = "Ini surveimu, jadi tidak bisa kamu klaim.";
+    }
+
     claim.addEventListener("submit", async (event) => {
         event.preventDefault();
         const code = codeInput.value.trim();
