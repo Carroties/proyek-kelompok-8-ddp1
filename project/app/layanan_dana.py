@@ -3,9 +3,14 @@
 dana.py tetap Python murni. File ini hanya mengambil data dari model,
 memanggil fungsi di dana.py, lalu menyimpan hasilnya kembali.
 
-Memakai dari models.py: Survey.expires_at (deadline, atau created_at + 7 hari
-untuk survei lama), Survey.dana (Dana.ke_dataclass / simpan_dari), dan
-Kas.ambil / ke_dataclass / simpan_dari.
+Aturan (semuanya dicek setiap daftar survei dibuka):
+  - Kuota penuh atau deadline lewat -> selesaikan (hitung refund)
+  - Push (sekali saja) jika dengan laju pengisian sekarang survei
+    diperkirakan tidak mencapai target:
+        laju     = klaim berhasil dalam 3 hari terakhir / 3
+        proyeksi = terisi + laju x sisa hari
+        push jika proyeksi < MARGIN_PERSEN% target
+    Hanya dinilai saat sisa waktu <= JENDELA_PUSH_HARI.
 """
 from datetime import timedelta
 
@@ -13,9 +18,38 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import dana as dana_logic
-from .models import Kas, Survey
+from .models import Kas, Klaim, Survey
 
-BATAS_PUSH = timedelta(days=3)
+# Survei mulai dinilai untuk push saat sisa waktunya sudah sekian hari.
+JENDELA_PUSH_HARI = 5
+# Laju dihitung dari sekian hari terakhir (survei yang lebih muda: sejak awal).
+JENDELA_LAJU_HARI = 3
+# Push hanya jika proyeksi di bawah persen ini dari target. Selisih kecil
+# dianggap wajar, karena laju harian tidak pernah tetap.
+MARGIN_PERSEN = 90
+# Hari berjalan dihitung minimal segini, supaya survei yang baru dibuat
+# (misalnya untuk demo lewat admin) tidak membagi dengan nol.
+HARI_MINIMUM = 1
+
+
+def hitung_laju(survey, terisi, sekarang):
+    """Responden per hari."""
+    umur = (sekarang - survey.created_at).total_seconds() / 86400
+    if umur < JENDELA_LAJU_HARI:
+        return terisi / max(umur, HARI_MINIMUM)
+    terbaru = Klaim.objects.filter(
+        survey=survey,
+        berhasil_at__gte=sekarang - timedelta(days=JENDELA_LAJU_HARI),
+    ).count()
+    return terbaru / JENDELA_LAJU_HARI
+
+
+def perlu_push(terisi, target, laju, sisa_hari):
+    """True jika dengan laju ini survei diperkirakan tidak mencapai target."""
+    if sisa_hari > JENDELA_PUSH_HARI:
+        return False
+    proyeksi = terisi + laju * sisa_hari
+    return proyeksi * 100 < target * MARGIN_PERSEN
 
 
 def proses_survei(survey, sekarang=None):
@@ -34,14 +68,14 @@ def proses_survei(survey, sekarang=None):
         if d.selesai:
             return None, 0
 
-        deadline = survey.expires_at
-        penuh = d.terisi >= d.target
-        lewat = sekarang >= deadline
+        sisa_hari = (survey.expires_at - sekarang).total_seconds() / 86400
 
-        if penuh or lewat:
+        if d.terisi >= d.target or sisa_hari <= 0:
             refund = dana_logic.selesaikan(d, k)
             aksi = "selesai"
-        elif not d.push_aktif and deadline - sekarang <= BATAS_PUSH:
+        elif not d.push_aktif and perlu_push(
+            d.terisi, d.target, hitung_laju(survey, d.terisi, sekarang), sisa_hari
+        ):
             dana_logic.mulai_push(d, k)
             refund, aksi = 0, "push"
         else:
@@ -52,10 +86,9 @@ def proses_survei(survey, sekarang=None):
         return aksi, refund
 
 
-def proses_semua_survei(sekarang=None):
-    """Cek semua survei yang belum selesai.
+def cek_semua_survei(sekarang=None):
+    """Satu pintu untuk views.py: cukup panggil  cek_semua_survei()
 
-    Panggil saat halaman survei dibuka, atau lewat management command.
     Mengembalikan daftar (survey, refund) untuk survei yang baru selesai,
     supaya pemanggil bisa menambahkan refund ke saldo peneliti.
     """
