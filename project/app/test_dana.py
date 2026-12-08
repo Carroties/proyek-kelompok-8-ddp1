@@ -1,6 +1,9 @@
 import unittest
-from dana import PAKET, Kas, bayar_paket, beri_poin, estimasi_waktu, mulai_push, selesaikan
 
+try:
+    from .dana import PAKET, Kas, bayar_paket, beri_poin, estimasi_waktu, mulai_push, selesaikan
+except ImportError:
+    from dana import PAKET, Kas, bayar_paket, beri_poin, estimasi_waktu, mulai_push, selesaikan
 
 def jalankan(estimasi, target, sebelum, sesudah, kas=None):
     kas = kas or Kas()

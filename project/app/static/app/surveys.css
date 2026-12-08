@@ -213,6 +213,14 @@
     padding: 0.5rem 0.9rem;
     white-space: nowrap;
 }
+.flyer.is-yellow .claim .btn {
+    background: var(--navy);
+    color: var(--paper);
+}
+.claim .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 .claim-message {
     min-height: 1.2rem;
     margin: 0.25rem 0 0;

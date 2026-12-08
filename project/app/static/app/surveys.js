@@ -119,7 +119,7 @@ function renderFlyer(survey, isNew = false) {
     }
     item.append(footer);
 
-    // Kotak klaim kode (menunggu model Claim/Dana dari teman sebelum disambung ke server)
+    // Kotak klaim kode: dikirim ke claim_api (views.py) -> proses_klaim (klaim.py)
     const claim = el("form", "claim");
     const codeInput = el("input");
     codeInput.name = "code";
@@ -134,7 +134,14 @@ function renderFlyer(survey, isNew = false) {
     claimMessage.setAttribute("role", "status");
     item.append(claimMessage);
 
-    claim.addEventListener("submit", (event) => {
+    // Survei milik sendiri: kotak klaim tidak ditampilkan
+    const userId = document.body.dataset.userId;
+    if (userId && String(survey.owner_id) === userId) {
+        claim.remove();
+        claimMessage.textContent = "Ini surveimu, jadi tidak bisa kamu klaim.";
+    }
+
+    claim.addEventListener("submit", async (event) => {
         event.preventDefault();
         const code = codeInput.value.trim();
         if (!code) {
@@ -142,7 +149,34 @@ function renderFlyer(survey, isNew = false) {
             codeInput.focus();
             return;
         }
-        claimMessage.textContent = "Kode diterima. (Menunggu endpoint klaim.)";
+
+        claimButton.disabled = true;
+        claimMessage.textContent = "Memeriksa kode...";
+        try {
+            const response = await fetch(`${API_URL}${survey.id}/klaim/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken"),
+                },
+                body: JSON.stringify({ code }),
+            });
+            const result = await response.json();
+            claimMessage.textContent = result.pesan;
+            if (result.ok) {
+                codeInput.value = "";
+                codeInput.disabled = true;
+                return; // tombol tetap mati: satu survei cuma bisa diklaim sekali
+            }
+            if (result.sisa_coba === 0) {
+                codeInput.disabled = true;
+                return;
+            }
+        } catch (error) {
+            claimMessage.textContent = "Tidak tersambung ke server. Pastikan server Django sedang jalan.";
+            console.error(error);
+        }
+        claimButton.disabled = false;
     });
 
     item.addEventListener("click", (event) => {

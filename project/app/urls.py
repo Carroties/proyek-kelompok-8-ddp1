@@ -10,4 +10,5 @@ urlpatterns = [
     path('profil/', views.profile_page, name='profile_page'),
     path('api/surveys/', views.surveys_api, name='surveys_api'),
     path('api/surveys/estimate/', views.estimate_api, name='estimate_api'),
+    path('api/surveys/<int:survey_id>/klaim/', views.claim_api, name='claim_api'),
 ]

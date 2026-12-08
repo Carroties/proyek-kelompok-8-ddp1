@@ -12,6 +12,7 @@
 {% block body_attrs %}
     data-api-url="{% url 'surveys_api' %}"
     data-estimate-url="{% url 'estimate_api' %}"
+    data-user-id="{{ request.user.id|default:'' }}"
     data-is-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}"
     data-login-url="{% url 'login_page' %}"
 {% endblock %}
