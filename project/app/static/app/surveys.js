@@ -92,6 +92,9 @@ function renderFlyer(survey, isNew = false) {
 
     item.append(el("h2", "", survey.title));
     item.append(el("p", "by", `oleh ${survey.sender_name}`));
+    if (survey.push_aktif) {
+        item.append(el("p", "badge-push", "Segera Berakhir"));
+    }
 
     const facts = el("dl", "facts");
     const addFact = (label, value) => {
@@ -102,6 +105,10 @@ function renderFlyer(survey, isNew = false) {
     addFact("Prodi", survey.target_prodi || "Semua prodi");
     addFact("Angkatan", survey.target_angkatan || "Semua angkatan");
     addFact("Kontak", survey.contact);
+    if (survey.poin_per_klaim) {
+        const bonus = survey.bonus ? ` (+${survey.bonus} bonus)` : "";
+        addFact("Poin", `${survey.poin_per_klaim}${bonus}`);
+    }
     item.append(facts);
 
     if (survey.reward) {
