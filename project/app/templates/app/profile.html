@@ -4,19 +4,25 @@
 {% block banner %}Profil Saya{% endblock %}
 
 {% block header_extra %}
-    <p class="board-intro">Halo, <strong>{{ request.user.first_name|default:request.user.username }}</strong>!</p>
+    <p class="board-intro">Halo, <strong>{{ request.user.first_name|default:request.user.username }}</strong>! Saldo poinmu: <strong>{{ poin }} poin (Rp{{ poin }})</strong></p>
     <a class="btn btn-yellow" href="{% url 'home' %}">Kembali ke papan</a>
 {% endblock %}
 
 {% block content %}
 <form class="sheet" method="post">
     {% csrf_token %}
-    <h2>Data akun</h2>
+    <h2>Data akun &amp; saldo poin</h2>
 
-    <label class="field">
-        <span>Username</span>
-        <input type="text" value="{{ request.user.username }}" disabled>
-    </label>
+    <div class="row">
+        <label class="field">
+            <span>Username</span>
+            <input type="text" value="{{ request.user.username }}" disabled>
+        </label>
+        <label class="field">
+            <span>Saldo poin (1 poin = Rp1)</span>
+            <input type="text" value="{{ poin }} poin (Rp{{ poin }})" disabled>
+        </label>
+    </div>
 
     <div class="row">
         <label class="field">
@@ -38,4 +44,51 @@
         <button type="submit" class="btn btn-navy">Simpan profil</button>
     </div>
 </form>
+
+<section class="sheet">
+    <h2>Survei yang kamu pasang ({{ my_surveys|length }})</h2>
+    {% if my_surveys %}
+        <ul style="margin:0; padding-left:1.2rem; display:grid; gap:0.75rem;">
+            {% for s in my_surveys %}
+                <li>
+                    <strong>{{ s.title }}</strong> —
+                    {% if s.dana %}
+                        Terisi {{ s.dana.terisi }}/{{ s.dana.target }} |
+                        Paket {{ s.dana.estimasi }} mnt (Rp{{ s.dana.harga }}) |
+                        {% if s.dana.selesai %}
+                            <strong>Selesai</strong>
+                        {% elif s.dana.push_aktif %}
+                            <strong>Segera Berakhir (Push +{{ s.dana.bonus }} poin)</strong>
+                        {% else %}
+                            Aktif s/d {{ s.expires_at|date:"d M Y" }}
+                        {% endif %}
+                    {% else %}
+                        Target {{ s.quota }} responden
+                    {% endif %}
+                    {% if s.completion_code %}
+                        | Kode: <code>{{ s.completion_code }}</code>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p style="margin:0;">Kamu belum memasang survei.</p>
+    {% endif %}
+</section>
+
+<section class="sheet">
+    <h2>Riwayat klaim insentif ({{ my_claims|length }})</h2>
+    {% if my_claims %}
+        <ul style="margin:0; padding-left:1.2rem; display:grid; gap:0.5rem;">
+            {% for c in my_claims %}
+                <li>
+                    <strong>{{ c.survey.title }}</strong> — +{{ c.poin }} poin
+                    ({{ c.berhasil_at|date:"d M Y H:i" }})
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p style="margin:0;">Belum ada survei yang kamu klaim.</p>
+    {% endif %}
+</section>
 {% endblock %}
