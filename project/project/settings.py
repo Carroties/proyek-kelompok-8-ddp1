@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -25,7 +26,13 @@ SECRET_KEY = 'django-insecure-_&8=@u$y0+*!_+hw*xa0e@km^@h=8vb8vkls*tgtf@8dga5(3&
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# Mode demo: supaya laptop lain bisa membuka website ini.
+# Jalankan dengan  DEMO=1  (lihat README). Tanpa DEMO=1, pengaturan tetap ketat.
+if os.environ.get("DEMO") == "1":
+    ALLOWED_HOSTS = ["*"]
+    CSRF_TRUSTED_ORIGINS = ["https://*.trycloudflare.com"]
+else:
+    ALLOWED_HOSTS = []
 
 
 # Application definition
