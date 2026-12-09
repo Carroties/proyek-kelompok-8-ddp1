@@ -93,7 +93,7 @@ function renderFlyer(survey, isNew = false) {
     item.append(el("h2", "", survey.title));
     item.append(el("p", "by", `oleh ${survey.sender_name}`));
     if (survey.push_aktif) {
-        item.append(el("p", "badge-push", "Segera Berakhir"));
+        item.append(el("p", "badge-push", `Bonus +${survey.bonus} poin`));
     }
 
     const facts = el("dl", "facts");
