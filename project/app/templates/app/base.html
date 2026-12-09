@@ -16,7 +16,10 @@
 <body {% block body_attrs %}{% endblock %}>
 
     <header class="board-header">
-        <h1 class="banner">{% block banner %}Papan Survei Fasilkom{% endblock %}</h1>
+        <div class="brand">
+            <h1 class="banner">{% block banner %}CSurvey{% endblock %}</h1>
+            <p class="subbanner">Papan Survei Fasilkom</p>
+        </div>
         {% block header_extra %}{% endblock %}
     </header>
 
